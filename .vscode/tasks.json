@@ -1,5 +1,5 @@
 {
-  "version": "1.38.0",
+  "version": "2.0.0",
   "tasks": [
     {
       "label": "kill-cds-processes",
@@ -40,21 +40,6 @@
       }
     },
     {
-      "label": "PreLaunchTask for Run registro-incidencias",
-      "type": "process",
-      "command": "npx",
-      "args": [
-        "dev-cap-tools",
-        "gen-entrypoint"
-      ],
-      "dependsOn": [
-        "BuildMDK"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      }
-    },
-    {
       "type": "dpt.ptdeploy",
       "label": "Deploy registro-incidencias",
       "taskType": "Deploy"
@@ -64,6 +49,81 @@
       "label": "Enable Discovery and Deploy registro-incidencias",
       "taskType": "Deploy",
       "enableDiscovery": "true"
+    },
+    {
+      "label": "DeployToHANADB:.env1",
+      "type": "shell",
+      "command": "eval $(cat ${workspaceFolder}/env/.env1) cds deploy --to hana --auto-undeploy",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      }
+    },
+    {
+      "label": "install-app-router",
+      "type": "shell",
+      "command": "if [ ! -d node_modules ]; then npm i; fi",
+      "options": {
+        "cwd": "${workspaceFolder}/local-router"
+      }
+    },
+    {
+      "label": "start-app-router",
+      "type": "shell",
+      "command": "eval $(cat ../env/.envXsuaa)  npm start",
+      "options": {
+        "cwd": "${workspaceFolder}/local-router"
+      },
+      "dependsOn": [
+        "install-app-router"
+      ],
+      "isBackground": true,
+      "problemMatcher": [
+        {
+          "severity": "info",
+          "pattern": [
+            {
+              "regexp": ".*Application router is listening on port.*",
+              "file": 0,
+              "location": 0,
+              "message": 0
+            }
+          ],
+          "background": {
+            "activeOnStart": true,
+            "beginsPattern": ".",
+            "endsPattern": ".*Application router is listening on port.*"
+          }
+        }
+      ]
+    },
+    {
+      "label": "stop-app-router",
+      "type": "shell",
+      "command": "kill $(ps aux | grep -vE 'grep|bash' | grep 'approuter' | awk '{print $2}')",
+      "presentation": {
+        "echo": true,
+        "reveal": "never",
+        "focus": false,
+        "panel": "shared",
+        "showReuseMessage": false,
+        "clear": false
+      }
+    },
+    {
+      "label": "PreLaunchTask for Run registro-incidencias",
+      "type": "process",
+      "command": "npx",
+      "args": [
+        "dev-cap-tools",
+        "gen-entrypoint"
+      ],
+      "dependsOn": [
+        "BuildMDK",
+        "DeployToHANADB:.env1"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      }
     }
   ]
 }
